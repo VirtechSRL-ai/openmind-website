@@ -147,7 +147,10 @@
     window.siteChoices = next;
     for (const name of categories) document.documentElement.dataset[name + "Consent"] = String(next[name]);
     if (!next.analytics) {
-      if (current.analytics) window.posthog?.opt_out_capturing?.({ clear_persistence: true });
+      // A blocked or partially loaded analytics SDK must never prevent revocation.
+      try {
+        if (current.analytics && window.posthog?.__loaded) window.posthog.opt_out_capturing?.();
+      } catch { /* Continue clearing local state and unload the page. */ }
       clearCookies(/^(?:ph_phc_|_ga(?:_|$)|_gid$|_gat)/);
       try {
         for (const storage of [localStorage, sessionStorage]) {
